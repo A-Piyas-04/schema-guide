@@ -6,6 +6,8 @@ schema-guide is an open-source Claude Code plugin that turns your database schem
 
 One HTML file. No server needed to view it. Easy to share with a teammate.
 
+**[▶ Try the live demo](https://a-piyas-04.github.io/schema-guide/)** · [Install the plugin](#install) (no install needed for the demo: it's a guide built from a synthetic 21-table database)
+
 ![Interactive database map](docs/screenshots/map.png)
 
 ## Quick start
@@ -91,11 +93,17 @@ Identify the tables with the most incoming and outgoing relationships, then focu
 
 ![Connections for a selected table](docs/screenshots/hubs-table.png)
 
-### 6. Table details and reference pages
+### 6. Examples for every table
+
+Each table's **Examples** tab groups its columns, explains what each one means, lists every allowed value read from the database, and shows made-up sample rows and short "what happens when…" stories. Sample rows are labelled as invented, and `check` rejects any the schema couldn't hold.
+
+![The Examples tab for orders](docs/screenshots/examples.png)
+
+### 7. Table details and reference pages
 
 Explore columns, keys, indexes, constraints, relationship details, and plain-language descriptions. The guide also includes different schema views, keyboard navigation, responsive layouts, and a dark-mode toggle.
 
-**Try the included demo:** [`examples/demo/`](examples/demo/). Its generated guide is based on a synthetic 21-table database. The screenshots above come from that demo.
+**Try the demo:** [open it live](https://a-piyas-04.github.io/schema-guide/), or see its source in [`examples/demo/`](examples/demo/). It's built from a synthetic 21-table database, and the screenshots above come from it.
 
 ## Supported databases and schema sources
 
@@ -151,100 +159,6 @@ A project-scoped setting can make the plugin available for collaborators, but ea
 claude plugin install schema-guide@schema-guide-plugins --scope project
 ```
 
-<<<<<<< HEAD
-## Use
-
-```
-/schema-guide:build      # first time: reads the schema, writes the guide, builds docs/schema-guide.html
-/schema-guide:update     # after a migration: shows what changed and updates only that
-```
-
-Pass a database URL or SQLite file if Claude can't find one: `/schema-guide:build postgres://localhost/app_dev`.
-
-Both commands are user-invoked only, so nothing about this plugin enters Claude's context until you run one.
-
-## What it looks like
-
-Every screenshot below is a page of [`examples/demo/schema-guide.html`](examples/demo/), built by the plugin from the synthetic 21-table schema in this repo. Clone and open it to click through the real thing.
-
-### Tour — the database explained in order, one idea per step
-
-![A tour step explaining the three delete rules](docs/screenshots/tour.png)
-
-### Delete impact — what one `DELETE` really takes with it
-
-![Delete impact for the events table: 6 tables lose rows, 3 columns set to NULL, 3 links can block it](docs/screenshots/impact.png)
-
-### Join path — the shortest join between any two tables
-
-![Join path from attendees to venues, with the SQL and a copy button](docs/screenshots/join.png)
-
-Also available as Kysely or Knex when your project uses them.
-
-### Most connected — where the schema actually hangs together
-
-![The most connected tables, ranked by links in and out](docs/screenshots/hubs.png)
-
-Click any table in that list to drop it into the middle of its own map — what it points to on the left, what points to it on the right, every line labelled with the column and coloured by what happens on delete:
-
-![The events table at the centre of its own map: 3 tables it points to, 8 pointing to it](docs/screenshots/hubs-table.png)
-
-### Examples — what each column actually holds
-
-A table with eighteen columns tells a newcomer very little by name alone. What can `status` be? What is a `mime_type`, or `fee_bps`? Every table's **Examples** tab answers that in plain words: its columns in a few groups, what each one means (jargon explained), the values it really holds, made-up rows showing the table in different situations, and short "what happens when…" stories that show a row changing.
-
-![The Examples tab for orders: columns grouped, each one explained, with every allowed status and what it means](docs/screenshots/examples.png)
-
-A column with a value list shows every allowed value, read from the database. The sample rows are labelled as made up, and `check` refuses any that the schema couldn't hold: a value outside a column's list, or `NULL` in a `NOT NULL` column.
-
-Plus **Explore** (every area and table, with columns, examples, links, indexes and rules in plain words), **Reference** (every link, index and rule, one topic per page), and five more map views: areas, dependency layers, ownership trees, and every value list. Opens in light mode, with a dark toggle that each reader's browser remembers. Keyboard-navigable, and sized for a phone as well as a desktop.
-
-Three files land in your project: `docs/schema-guide.html` (the page), `.schema-guide/facts.json` (the schema) and `.schema-guide/guide.json` (the words — yours to edit). Commit all three.
-
-**One thing to be clear about.** The structure is read, not guessed: tables, columns, keys, delete rules and indexes come from introspecting your database, and `check` fails the build if the prose names anything that isn't there. The *explanations* around that structure — what a table is for, what a column means, which tables belong together — are Claude's reading of your code, and Claude can misread code. Treat the guide as a well-informed colleague's write-up rather than a specification: worth trusting to learn from, worth verifying before you depend on it. Every page says so in its footer, and corrections go in `guide.json`, where the next `update` will leave them alone. The sample rows on the Examples tabs are invented to show the shape of the data, and the page says so: none of them are read from your database.
-
-## How it works
-
-The schema and the prose are kept apart, which is what makes updates safe:
-
-- A zero-dependency CLI reads the real database — PostgreSQL, MySQL/MariaDB or SQLite — into `facts.json`. Tables, columns, keys, foreign keys with their delete rules, indexes, CHECKs and value lists. Nothing leaves your machine.
-- Claude reads your code and writes `guide.json`: the areas, the one-line purpose of every table, the column notes that aren't obvious, the tour, and each table's Examples tab.
-- The CLI renders both into the page, then checks the result: every name in the prose must exist in the schema, every page must render, and no two boxes on a map may overlap.
-
-On `update`, the CLI diffs the new schema against the last one and prints exactly what changed. Claude rewords only those parts, so your wording stays put.
-
-Links the database doesn't enforce — bare `*_id` columns, anything crossing a service boundary — are recorded with `"enforced": false` and drawn dashed, so delete impact tells the truth instead of calling every delete safe. See [the schema format](plugins/schema-guide/reference/facts-format.md).
-
-## What it does with your project
-
-`build` works out which of three situations it is in, and the page never claims more than the situation allows.
-
-### 1. There's a database it can reach
-
-The normal case. The CLI introspects PostgreSQL, MySQL/MariaDB or SQLite directly — tables, columns, keys, foreign keys with their delete rules, indexes, CHECKs and value lists. Everything on the page is a fact read from the server.
-
-### 2. There's a schema, but no running database
-
-CI, a fresh clone, no credentials, or a schema that only exists as migrations. Claude writes the schema from what the project declares — SQL migrations, `schema.prisma`, Drizzle/TypeORM/Sequelize/SQLAlchemy/Django/Laravel models, JPA `@Entity` classes — and the page says so on Home and in the footer: **written from schema files, not verified against a running database.**
-
-### 3. There's no schema at all
-
-An app that persists to AsyncStorage, Redis, `localStorage`, documents or bundled JSON — or stores nothing yet. There is no database to document, so **`build` stops and asks** rather than quietly inventing one:
-
-> This project has no database. I found no SQL schema, no migrations and no ORM model definitions — ten AsyncStorage keys in `src/services/storage.ts` and three bundled JSON files.
->
-> I can propose a schema instead: I'd read the app's types, storage layer, services and screens, and design the tables the project would need. Every page would be labelled a proposal, because none of it would exist yet. Want that, or shall I stop here?
-
-Say yes and you get a real piece of design work — Claude reads the storage layer, the types, the data actually in the fixtures, and the services and screens that query it, then proposes tables with primary keys, foreign keys whose delete rules match how the app behaves, indexes for the lookups it actually found, and value lists taken from the unions in the code.
-
-What you **cannot** do is mistake it for documentation. The title reads `(no database)`, the headline is "A proposed database for …", Home carries this, and every other page carries a strip saying the same thing:
-
-![The Home page of an inferred schema: a large notice reading "Notes has no database"](docs/screenshots/inferred.png)
-
-This is the scenario that nearly shipped broken; [the evaluation](docs/evaluation.md) explains what went wrong.
-
-=======
->>>>>>> 6f26eb70b31e878e2faf8d716e0de3d4dbd3679d
 ## Requirements
 
 - Node.js 18+ (`22.5+` for SQLite without the `sqlite3` CLI)
